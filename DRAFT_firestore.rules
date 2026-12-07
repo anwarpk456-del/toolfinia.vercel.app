@@ -1,0 +1,282 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'anwarPk456@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll([
+        'brandName',
+        'tagline',
+        'whatsappNumber',
+        'supportPhoneDisplay',
+        'bkashNumber',
+        'nagadNumber',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'brandName',
+        'tagline',
+        'whatsappNumber',
+        'supportPhoneDisplay',
+        'bkashNumber',
+        'nagadNumber',
+        'updatedAt'
+      ]) &&
+      data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80 &&
+      data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 200 &&
+      data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 24 &&
+      data.supportPhoneDisplay is string && data.supportPhoneDisplay.size() >= 6 && data.supportPhoneDisplay.size() <= 30 &&
+      data.bkashNumber is string && data.bkashNumber.size() >= 6 && data.bkashNumber.size() <= 30 &&
+      data.nagadNumber is string && data.nagadNumber.size() >= 6 && data.nagadNumber.size() <= 30 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'id',
+        'slug',
+        'name',
+        'category',
+        'categoryLabel',
+        'validity',
+        'priceBdt',
+        'originalPriceBdt',
+        'officialUsdLabel',
+        'inStock',
+        'bannerSubtitle',
+        'shortDescription',
+        'fullDescription',
+        'features',
+        'deliveryTime',
+        'warrantyText',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'slug',
+        'name',
+        'category',
+        'categoryLabel',
+        'validity',
+        'priceBdt',
+        'originalPriceBdt',
+        'officialUsdLabel',
+        'inStock',
+        'isHeroFeatured',
+        'kickerTag',
+        'bannerSubtitle',
+        'shortDescription',
+        'fullDescription',
+        'features',
+        'deliveryTime',
+        'warrantyText',
+        'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.slug) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.category in ['ai-subscriptions', 'ai-tools', 'design-tools', 'productivity'] &&
+      data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 60 &&
+      data.validity is string && data.validity.size() >= 1 && data.validity.size() <= 80 &&
+      data.priceBdt is number && data.priceBdt >= 0 && data.priceBdt <= 1000000 &&
+      data.originalPriceBdt is number && data.originalPriceBdt >= 0 && data.originalPriceBdt <= 1000000 &&
+      data.officialUsdLabel is string && data.officialUsdLabel.size() >= 1 && data.officialUsdLabel.size() <= 60 &&
+      data.inStock is bool &&
+      (!('isHeroFeatured' in data) || data.isHeroFeatured is bool) &&
+      (!('kickerTag' in data) || (data.kickerTag is string && data.kickerTag.size() <= 80)) &&
+      data.bannerSubtitle is string && data.bannerSubtitle.size() >= 1 && data.bannerSubtitle.size() <= 140 &&
+      data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 400 &&
+      data.fullDescription is string && data.fullDescription.size() >= 1 && data.fullDescription.size() <= 1000 &&
+      data.features is list && data.features.size() >= 1 && data.features.size() <= 10 && data.features[0] is string && data.features[0].size() <= 200 &&
+      data.deliveryTime is string && data.deliveryTime.size() >= 1 && data.deliveryTime.size() <= 60 &&
+      data.warrantyText is string && data.warrantyText.size() >= 1 && data.warrantyText.size() <= 120 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidOrderRecord(data) {
+      return data.keys().hasAll([
+        'orderId',
+        'productId',
+        'productSlug',
+        'productName',
+        'validity',
+        'amountBdt',
+        'paymentMethod',
+        'customerEmail',
+        'customerPhone',
+        'senderWalletNumber',
+        'trxId',
+        'status',
+        'createdAt',
+        'activationNote',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderId',
+        'productId',
+        'productSlug',
+        'productName',
+        'validity',
+        'amountBdt',
+        'paymentMethod',
+        'customerEmail',
+        'customerPhone',
+        'customerNote',
+        'senderWalletNumber',
+        'trxId',
+        'status',
+        'createdAt',
+        'activationNote',
+        'updatedAt'
+      ]) &&
+      isValidId(data.orderId) &&
+      isValidId(data.productId) &&
+      isValidId(data.productSlug) &&
+      data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+      data.validity is string && data.validity.size() >= 1 && data.validity.size() <= 80 &&
+      data.amountBdt is number && data.amountBdt >= 0 && data.amountBdt <= 1000000 &&
+      data.paymentMethod in ['bkash', 'nagad'] &&
+      data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 120 &&
+      data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 24 &&
+      (!('customerNote' in data) || (data.customerNote is string && data.customerNote.size() <= 300)) &&
+      data.senderWalletNumber is string && data.senderWalletNumber.size() >= 6 && data.senderWalletNumber.size() <= 24 &&
+      data.trxId is string && data.trxId.size() >= 4 && data.trxId.size() <= 40 &&
+      data.status in ['Pending Verification', 'Processing', 'Activated'] &&
+      data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60 &&
+      data.activationNote is string && data.activationNote.size() >= 1 && data.activationNote.size() <= 400 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidOrderTrackingPublic(data) {
+      return data.keys().hasAll([
+        'orderId',
+        'productSlug',
+        'productName',
+        'validity',
+        'amountBdt',
+        'paymentMethod',
+        'trxId',
+        'status',
+        'createdAt',
+        'activationNote',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderId',
+        'productSlug',
+        'productName',
+        'validity',
+        'amountBdt',
+        'paymentMethod',
+        'trxId',
+        'status',
+        'createdAt',
+        'activationNote',
+        'updatedAt'
+      ]) &&
+      isValidId(data.orderId) &&
+      isValidId(data.productSlug) &&
+      data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+      data.validity is string && data.validity.size() >= 1 && data.validity.size() <= 80 &&
+      data.amountBdt is number && data.amountBdt >= 0 && data.amountBdt <= 1000000 &&
+      data.paymentMethod in ['bkash', 'nagad'] &&
+      data.trxId is string && data.trxId.size() >= 4 && data.trxId.size() <= 40 &&
+      data.status in ['Pending Verification', 'Processing', 'Activated'] &&
+      data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60 &&
+      data.activationNote is string && data.activationNote.size() >= 1 && data.activationNote.size() <= 400 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.createdAt == request.time;
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isValidId(settingId) && isValidStoreConfig(incoming()) && isAdmin();
+      allow update: if isValidId(settingId) && isValidStoreConfig(incoming()) && isAdmin();
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.priceBdt >= 0;
+      allow create: if isValidId(productId) && incoming().id == productId && isValidProduct(incoming()) && isAdmin();
+      allow update: if isValidId(productId) && isValidProduct(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin() && resource.data.amountBdt >= 0;
+      allow create: if isValidId(orderId) &&
+        incoming().orderId == orderId &&
+        isValidOrderRecord(incoming()) &&
+        (incoming().status == 'Pending Verification' || isAdmin()) &&
+        existsAfter(/databases/$(database)/documents/orderTracking/$(orderId));
+      allow update: if isValidId(orderId) &&
+        isValidOrderRecord(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin();
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /orderTracking/{orderId} {
+      allow get: if isValidId(orderId);
+      allow list: if isAdmin() && resource.data.amountBdt >= 0;
+      allow create: if isValidId(orderId) &&
+        incoming().orderId == orderId &&
+        isValidOrderTrackingPublic(incoming()) &&
+        (incoming().status == 'Pending Verification' || isAdmin()) &&
+        existsAfter(/databases/$(database)/documents/orders/$(orderId));
+      allow update: if isValidId(orderId) &&
+        isValidOrderTrackingPublic(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin();
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin() && resource.data.email is string;
+      allow create: if isValidId(adminUid) && isValidAdminDoc(incoming()) && isAdmin();
+      allow update: if isValidId(adminUid) && isValidAdminDoc(incoming()) && incoming().createdAt == existing().createdAt && isAdmin();
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+  }
+}
