@@ -847,9 +847,6 @@ export default function App() {
                   {storeConfig.supportPhoneDisplay}
                 </strong>
               </p>
-              <p className="text-xs text-slate-400 font-mono-tabular">
-                bKash Personal: {storeConfig.bkashNumber} · Nagad Personal: {storeConfig.nagadNumber}
-              </p>
               <div className="pt-1 flex flex-wrap items-center gap-2.5">
                 <a
                   href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
