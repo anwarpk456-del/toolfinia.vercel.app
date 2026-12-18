@@ -45,6 +45,7 @@ import { OrderTrackingView } from './components/OrderTrackingView';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { LiveSalesPopup } from './components/LiveSalesPopup';
 import { FloatingSocialDock } from './components/FloatingSocialDock';
+import { ClaudeLandingPage } from './components/ClaudeLandingPage';
 
 const STORAGE_CONFIG_KEY = 'toolfinia_store_config_v5';
 const STORAGE_ORDERS_KEY = 'toolfinia_live_orders_v4';
@@ -182,9 +183,20 @@ export default function App() {
     () => resolveProductFromUrl(PRODUCTS) || PRODUCTS[0]
   );
   const [activeView, setActiveView] = useState<
-    'home' | 'product' | 'tracking' | 'admin'
+    'home' | 'product' | 'tracking' | 'admin' | 'claude-landing'
   >(() => {
+    const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
     const params = new URLSearchParams(window.location.search);
+    const pageParam = (params.get('page') || params.get('landing') || '').trim().toLowerCase();
+    if (
+      pathname === '/claude' ||
+      pathname === '/claude-landing' ||
+      pageParam === 'claude' ||
+      pageParam === 'claude-landing' ||
+      window.location.hash === '#claude-landing'
+    ) {
+      return 'claude-landing';
+    }
     if (
       params.get('admin') === '1' ||
       params.get('admin') === 'true' ||
@@ -604,7 +616,25 @@ export default function App() {
     }
   };
 
+  const handleOpenClaudeLanding = () => {
+    setActiveView('claude-landing');
+    try {
+      window.history.pushState(null, '', '/claude');
+    } catch {
+      // Ignore history API errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSelectProduct = (product: Product) => {
+    if (
+      product.id === 'prod-7' ||
+      product.slug.toLowerCase() === 'claude-api' ||
+      product.slug.toLowerCase() === 'claude-pro'
+    ) {
+      handleOpenClaudeLanding();
+      return;
+    }
     setSelectedProduct(product);
     setActiveView('product');
     try {
@@ -630,6 +660,31 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  useEffect(() => {
+    const onPopState = () => {
+      const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      const pageParam = (params.get('page') || params.get('landing') || '').trim().toLowerCase();
+      if (
+        pathname === '/claude' ||
+        pathname === '/claude-landing' ||
+        pageParam === 'claude' ||
+        pageParam === 'claude-landing' ||
+        window.location.hash === '#claude-landing'
+      ) {
+        setActiveView('claude-landing');
+      } else if (resolveProductFromUrl(products)) {
+        const matched = resolveProductFromUrl(products);
+        if (matched) setSelectedProduct(matched);
+        setActiveView('product');
+      } else {
+        setActiveView('home');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [products]);
+
   const handleCreateOrder = (newOrder: OrderRecord) => {
     setOrders((prev) => [newOrder, ...prev]);
     createCloudOrder(newOrder).catch((err) => {
@@ -647,6 +702,24 @@ export default function App() {
   const geminiProduct = products.find((p) => p.slug === 'gemini-ai-pro') || products[0];
   const cleanPhone = storeConfig.whatsappNumber.replace(/[^0-9]/g, '');
 
+  if (activeView === 'claude-landing') {
+    return (
+      <ClaudeLandingPage
+        storeConfig={storeConfig}
+        onCreateOrder={handleCreateOrder}
+        onBackToMainStore={() => {
+          setActiveView('home');
+          try {
+            window.history.replaceState(null, '', '/');
+          } catch {
+            // Ignore history API errors
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-slate-900">
       {/* 3-Zone Top Bar Contract (Unchanged) */}
@@ -656,6 +729,7 @@ export default function App() {
         ordersCount={orders.length}
         onNavigateHome={handleNavigateHome}
         onNavigateTracking={() => handleNavigateTracking()}
+        onOpenClaudeLanding={handleOpenClaudeLanding}
       />
 
       {/* Animated Main View Router */}
@@ -751,6 +825,7 @@ export default function App() {
                 onUpdateOrders={setOrders}
                 onUpdateStoreConfig={setStoreConfig}
                 onBackToStore={() => handleNavigateHome()}
+                onOpenClaudeLanding={handleOpenClaudeLanding}
               />
             </motion.div>
           )}
@@ -798,6 +873,15 @@ export default function App() {
                     className="hover:text-white transition-colors cursor-pointer"
                   >
                     AI Subscriptions &amp; Tools
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleOpenClaudeLanding}
+                    className="text-[#FF7A2F] hover:text-white font-semibold transition-colors cursor-pointer"
+                  >
+                    Claude Plans &amp; API
                   </button>
                 </li>
                 <li>

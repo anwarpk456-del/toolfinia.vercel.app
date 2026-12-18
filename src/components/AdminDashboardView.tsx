@@ -60,6 +60,7 @@ import { signOut } from 'firebase/auth';
 import { ProductVisualBanner, BkashBadge, NagadBadge } from './ProductIcon';
 import { buildWhatsAppOrderUrl, buildAdminServeWhatsAppUrl } from '../data/products';
 import { downloadOfficialOrderReceipt } from '../utils/receiptGenerator';
+import { AdminClaudeLandingTab } from './AdminClaudeLandingTab';
 
 interface AdminDashboardViewProps {
   currentUser: User | null;
@@ -72,6 +73,7 @@ interface AdminDashboardViewProps {
   onUpdateOrders: (orders: OrderRecord[]) => void;
   onUpdateStoreConfig: (config: StoreConfig) => void;
   onBackToStore: () => void;
+  onOpenClaudeLanding?: () => void;
 }
 
 const CATEGORY_OPTIONS: { value: Exclude<ProductCategory, 'all'>; label: string }[] = [
@@ -136,6 +138,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onUpdateOrders,
   onUpdateStoreConfig,
   onBackToStore,
+  onOpenClaudeLanding,
 }) => {
   const [localAdminEmail, setLocalAdminEmail] = useState<string | null>(() =>
     getStoredAdminEmail()
@@ -161,7 +164,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     ADMIN_EMAIL;
 
   const [activeTab, setActiveTab] = useState<
-    'products' | 'inventory' | 'orders' | 'analytics' | 'admins' | 'settings'
+    | 'products'
+    | 'inventory'
+    | 'orders'
+    | 'claude-landing'
+    | 'analytics'
+    | 'admins'
+    | 'settings'
   >('products');
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -1119,6 +1128,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             >
               <ClipboardCheck className="w-4 h-4" />
               <span>Order Verification ({orders.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('claude-landing')}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                activeTab === 'claude-landing'
+                  ? 'bg-[#FF4D1C] text-white'
+                  : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Claude Landing Page</span>
             </button>
 
             <button
@@ -3068,6 +3090,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </button>
             </div>
           </div>
+        )}
+        {/* ==================== TAB: DEDICATED CLAUDE LANDING PAGE MANAGER ==================== */}
+        {activeTab === 'claude-landing' && (
+          <AdminClaudeLandingTab
+            orders={orders}
+            storeConfig={storeConfig}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onOpenClaudeLanding={onOpenClaudeLanding}
+            onShowToast={showToast}
+          />
         )}
       </div>
     </div>

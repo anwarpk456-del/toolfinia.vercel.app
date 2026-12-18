@@ -9,6 +9,7 @@ interface NavbarProps {
   ordersCount: number;
   onNavigateHome: (sectionId?: string, categoryFilter?: ProductCategory) => void;
   onNavigateTracking: () => void;
+  onOpenClaudeLanding?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -17,6 +18,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   ordersCount,
   onNavigateHome,
   onNavigateTracking,
+  onOpenClaudeLanding,
 }) => {
   return (
     <motion.header
@@ -64,10 +66,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onNavigateHome('savings-calculator')}
-            className="py-1 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => {
+              if (onOpenClaudeLanding) {
+                onOpenClaudeLanding();
+              } else {
+                onNavigateHome('savings-calculator');
+              }
+            }}
+            className="py-1 font-semibold text-[#FF4D1C] hover:text-[#e03e10] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Calculator
+            Claude Plans
           </button>
           <button
             type="button"
